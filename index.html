@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#111622" />
+  <title>每日目標與日記</title>
+  <style>
+    :root {
+      --bg: #111622;
+      --card: #192132;
+      --card-elevated: #202a3f;
+      --text: #e6ebf5;
+      --muted: #93a1bd;
+      --done: #4ade80;
+      --danger: #f87171;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --border: #2a364f;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: calc(18px + env(safe-area-inset-top)) 14px calc(48px + env(safe-area-inset-bottom));
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin: 0;
+      color: #f1f5f9;
+    }
+    .date-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    h2 {
+      font-size: 0.94rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      color: var(--muted);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.92rem;
+    }
+    .progress-track {
+      height: 10px;
+      background: #141a26;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--done));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .cat-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+    }
+    .cat-box {
+      background: var(--card-elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 11px;
+    }
+    .cat-box-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    .cat-box-sub {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 140px 1fr auto;
+      gap: 10px;
+    }
+    @media (max-width: 560px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    /* 16px 字體可避免 iOS 點擊輸入框時畫面自動放大 */
+    select, input[type="text"], textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card-elevated);
+      color: var(--text);
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    input::placeholder, textarea::placeholder {
+      color: #64748b;
+    }
+    textarea {
+      min-height: 96px;
+      resize: vertical;
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+    .add-btn {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #0f172a;
+      font-size: 0.96rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .add-btn:active {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .toolbar select {
+      width: auto;
+      min-width: 130px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    .btn-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .small-btn {
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      background: var(--card-elevated);
+      color: var(--text);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .small-btn.warn:active {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .goal-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 0;
+      border-top: 1px solid var(--border);
+    }
+    .goal-item:first-child {
+      border-top: none;
+      padding-top: 4px;
+    }
+    .goal-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      cursor: pointer;
+      min-height: 28px;
+    }
+    .goal-checkbox {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--done);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .goal-title {
+      font-size: 0.96rem;
+      word-break: break-word;
+    }
+    .goal-item.done .goal-title {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .cat-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(96, 165, 250, 0.15);
+      color: #93c5fd;
+      font-weight: 600;
+      margin-left: 6px;
+      white-space: nowrap;
+    }
+    .del-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.84rem;
+      padding: 6px 8px;
+      flex-shrink: 0;
+    }
+    .del-btn:active {
+      color: var(--danger);
+    }
+    .empty-msg {
+      font-size: 0.88rem;
+      color: var(--muted);
+      padding: 8px 0;
+    }
+
+    .diary-entry {
+      border-top: 1px solid var(--border);
+      padding: 14px 0;
+    }
+    .diary-entry:first-child {
+      border-top: none;
+      padding-top: 4px;
+    }
+    .diary-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .diary-content {
+      white-space: pre-wrap;
+      font-size: 0.95rem;
+      color: var(--text);
+      line-height: 1.65;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <h1>每日目標與日記追蹤</h1>
+      <div class="date-label" id="todayText"></div>
+    </div>
+
+    <div class="card">
+      <div class="progress-header">
+        <span>今日整體完成度</span>
+        <strong id="overallStat">0 / 0（0%）</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="overallBar" style="width: 0%"></div>
+      </div>
+      <div class="cat-summary-grid" id="catSummary"></div>
+    </div>
+
+    <div class="card">
+      <h2>新增每日目標</h2>
+      <div class="form-grid">
+        <select id="goalCategory">
+          <option value="工作">工作</option>
+          <option value="感情">感情</option>
+          <option value="個人">個人</option>
+          <option value="健康">健康</option>
+          <option value="其他">其他</option>
+        </select>
+        <input type="text" id="goalInput" placeholder="輸入今天的目標..." />
+        <button type="button" class="add-btn" id="addGoalBtn">加入目標</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <select id="filterCat">
+          <option value="ALL">全部分類</option>
+          <option value="工作">工作</option>
+          <option value="感情">感情</option>
+          <option value="個人">個人</option>
+          <option value="健康">健康</option>
+          <option value="其他">其他</option>
+        </select>
+        <div class="btn-group">
+          <button type="button" class="small-btn warn" id="resetChecksBtn">取消全部勾選</button>
+          <button type="button" class="small-btn" id="importBtn">匯入備份</button>
+          <button type="button" class="small-btn" id="exportBtn">匯出備份</button>
+          <input type="file" id="importFile" accept=".json,application/json" style="display:none" />
+        </div>
+      </div>
+      <div id="goalList"></div>
+    </div>
+
+    <div class="card">
+      <h2>每日日記紀錄</h2>
+      <textarea id="diaryInput" placeholder="寫下今天想留住的片段、想法或小小心情..."></textarea>
+      <button type="button" class="add-btn" id="saveDiaryBtn" style="width: 100%; margin-bottom: 14px;">儲存這篇日記</button>
+      <div id="diaryList"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const GOALS_KEY = "xinqing_daily_goals_v1";
+      const DIARY_KEY = "xinqing_daily_diary_v1";
+      const CATEGORIES = ["工作", "感情", "個人", "健康", "其他"];
+
+      const todayTextEl = document.getElementById("todayText");
+      const overallStatEl = document.getElementById("overallStat");
+      const overallBarEl = document.getElementById("overallBar");
+      const catSummaryEl = document.getElementById("catSummary");
+      const catSelectEl = document.getElementById("goalCategory");
+      const goalInputEl = document.getElementById("goalInput");
+      const addGoalBtn = document.getElementById("addGoalBtn");
+      const filterCatEl = document.getElementById("filterCat");
+      const resetChecksBtn = document.getElementById("resetChecksBtn");
+      const exportBtn = document.getElementById("exportBtn");
+      const importBtn = document.getElementById("importBtn");
+      const importFileEl = document.getElementById("importFile");
+      const goalListEl = document.getElementById("goalList");
+
+      const diaryInputEl = document.getElementById("diaryInput");
+      const saveDiaryBtn = document.getElementById("saveDiaryBtn");
+      const diaryListEl = document.getElementById("diaryList");
+
+      const now = new Date();
+      todayTextEl.textContent = now.toLocaleDateString("zh-TW", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        weekday: "short"
+      });
+
+      function loadArray(key) {
+        try {
+          const data = JSON.parse(localStorage.getItem(key) || "[]");
+          return Array.isArray(data) ? data : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveArray(key, arr) {
+        localStorage.setItem(key, JSON.stringify(arr));
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      function renderSummary(goals) {
+        const total = goals.length;
+        const doneCount = goals.filter(g => g.done).length;
+        const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+        overallStatEl.textContent = `${doneCount} / ${total}（${pct}%）`;
+        overallBarEl.style.width = `${pct}%`;
+
+        catSummaryEl.innerHTML = CATEGORIES.map(cat => {
+          const items = goals.filter(g => g.category === cat);
+          const cTotal = items.length;
+          const cDone = items.filter(g => g.done).length;
+          const cPct = cTotal ? Math.round((cDone / cTotal) * 100) : 0;
+          return `
+            <div class="cat-box">
+              <div class="cat-box-top">
+                <span>${escapeHtml(cat)}</span>
+                <span>${cDone}/${cTotal}</span>
+              </div>
+              <div class="cat-box-sub">完成率 ${cPct}%</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderGoals(goals) {
+        const filter = filterCatEl.value;
+        const filtered = filter === "ALL" ? goals : goals.filter(g => g.category === filter);
+
+        if (!filtered.length) {
+          goalListEl.innerHTML = `<div class="empty-msg">這個分類目前還沒有目標，上方新增一項吧。</div>`;
+          return;
+        }
+
+        goalListEl.innerHTML = filtered.map(g => `
+          <div class="goal-item ${g.done ? "done" : ""}" data-id="${escapeHtml(g.id)}">
+            <label class="goal-left">
+              <input type="checkbox" class="goal-checkbox" ${g.done ? "checked" : ""} />
+              <span class="goal-title">${escapeHtml(g.title)}<span class="cat-tag">${escapeHtml(g.category)}</span></span>
+            </label>
+            <button type="button" class="del-btn" title="刪除目標">刪除</button>
+          </div>
+        `).join("");
+      }
+
+      function renderDiaries() {
+        const diaries = loadArray(DIARY_KEY);
+        if (!diaries.length) {
+          diaryListEl.innerHTML = `<div class="empty-msg">還沒有寫下日記，今天想記下什麼呢？</div>`;
+          return;
+        }
+
+        diaryListEl.innerHTML = diaries.map(d => `
+          <div class="diary-entry" data-id="${escapeHtml(d.id)}">
+            <div class="diary-meta">
+              <span>${escapeHtml(d.time)}</span>
+              <button type="button" class="del-btn diary-del">刪除</button>
+            </div>
+            <div class="diary-content">${escapeHtml(d.content)}</div>
+          </div>
+        `).join("");
+      }
+
+      function render() {
+        const goals = loadArray(GOALS_KEY);
+        renderSummary(goals);
+        renderGoals(goals);
+        renderDiaries();
+      }
+
+      function addGoal() {
+        const title = goalInputEl.value.trim();
+        if (!title) return;
+        const goals = loadArray(GOALS_KEY);
+        goals.unshift({
+          id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+          category: catSelectEl.value,
+          title,
+          done: false
+        });
+        saveArray(GOALS_KEY, goals);
+        goalInputEl.value = "";
+        render();
+      }
+
+      addGoalBtn.addEventListener("click", addGoal);
+      goalInputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") addGoal();
+      });
+
+      goalListEl.addEventListener("change", (e) => {
+        if (!e.target.classList.contains("goal-checkbox")) return;
+        const item = e.target.closest(".goal-item");
+        if (!item) return;
+        const id = item.dataset.id;
+        const goals = loadArray(GOALS_KEY).map(g => g.id === id ? { ...g, done: e.target.checked } : g);
+        saveArray(GOALS_KEY, goals);
+        render();
+      });
+
+      goalListEl.addEventListener("click", (e) => {
+        if (!e.target.classList.contains("del-btn")) return;
+        const item = e.target.closest(".goal-item");
+        if (!item) return;
+        const id = item.dataset.id;
+        const goals = loadArray(GOALS_KEY).filter(g => g.id !== id);
+        saveArray(GOALS_KEY, goals);
+        render();
+      });
+
+      saveDiaryBtn.addEventListener("click", () => {
+        const content = diaryInputEl.value.trim();
+        if (!content) return;
+        const diaries = loadArray(DIARY_KEY);
+        const t = new Date().toLocaleString("zh-TW", { hour12: false });
+        diaries.unshift({
+          id: Date.now().toString() + Math.random().toString(36).slice(2, 6),
+          time: t,
+          content
+        });
+        saveArray(DIARY_KEY, diaries);
+        diaryInputEl.value = "";
+        renderDiaries();
+      });
+
+      diaryListEl.addEventListener("click", (e) => {
+        if (!e.target.classList.contains("diary-del")) return;
+        const entry = e.target.closest(".diary-entry");
+        if (!entry) return;
+        const id = entry.dataset.id;
+        const diaries = loadArray(DIARY_KEY).filter(d => d.id !== id);
+        saveArray(DIARY_KEY, diaries);
+        renderDiaries();
+      });
+
+      filterCatEl.addEventListener("change", render);
+
+      resetChecksBtn.addEventListener("click", () => {
+        const goals = loadArray(GOALS_KEY);
+        if (!goals.length) return;
+        if (!confirm("要將目前所有目標的完成勾選取消嗎？")) return;
+        saveArray(GOALS_KEY, goals.map(g => ({ ...g, done: false })));
+        render();
+      });
+
+      exportBtn.addEventListener("click", () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          goals: loadArray(GOALS_KEY),
+          diaries: loadArray(DIARY_KEY)
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `daily-tracker-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      importBtn.addEventListener("click", () => importFileEl.click());
+
+      importFileEl.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const raw = JSON.parse(String(reader.result || "{}"));
+            const importedGoals = Array.isArray(raw) ? raw : (Array.isArray(raw.goals) ? raw.goals : []);
+            const importedDiaries = !Array.isArray(raw) && Array.isArray(raw.diaries) ? raw.diaries : [];
+
+            const curGoals = loadArray(GOALS_KEY);
+            const goalIds = new Set(curGoals.map(x => x.id));
+            const mergedGoals = [
+              ...curGoals,
+              ...importedGoals
+                .filter(x => x && typeof x.title === "string" && x.title.trim())
+                .map(x => ({
+                  id: goalIds.has(x.id) ? Date.now().toString() + Math.random().toString(36).slice(2, 6) : (x.id || Date.now().toString()),
+                  category: CATEGORIES.includes(x.category) ? x.category : "其他",
+                  title: x.title.trim(),
+                  done: Boolean(x.done)
+                }))
+            ];
+
+            const curDiaries = loadArray(DIARY_KEY);
+            const diaryIds = new Set(curDiaries.map(x => x.id));
+            const mergedDiaries = [
+              ...curDiaries,
+              ...importedDiaries
+                .filter(x => x && typeof x.content === "string" && x.content.trim())
+                .map(x => ({
+                  id: diaryIds.has(x.id) ? Date.now().toString() + Math.random().toString(36).slice(2, 6) : (x.id || Date.now().toString()),
+                  time: x.time || new Date().toLocaleString("zh-TW", { hour12: false }),
+                  content: x.content.trim()
+                }))
+            ];
+
+            saveArray(GOALS_KEY, mergedGoals);
+            saveArray(DIARY_KEY, mergedDiaries);
+            render();
+            alert("目標與日記備份已匯入！");
+          } catch {
+            alert("無法讀取這個 JSON 檔案，請確認格式是否正確。");
+          }
+          importFileEl.value = "";
+        };
+        reader.readAsText(file, "utf-8");
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
